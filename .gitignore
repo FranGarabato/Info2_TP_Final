@@ -1,0 +1,44 @@
+
+# ==========================================
+# macOS
+# ==========================================
+
+# Archivos de metadatos de Finder
+.DS_Store
+
+# Archivos auxiliares de macOS
+.AppleDouble
+.LSOverride
+._*
+
+# ==========================================
+# Archivos generados por compilacion de C
+# ==========================================
+
+# Archivos objeto
+*.o
+
+# Bibliotecas compiladas
+*.a
+*.dylib
+*.so
+
+# Ejecutable de nuestra simulacion
+caja_fuerte
+
+# Archivos temporales de compilacion
+*.out
+
+# ==========================================
+# CMake / Raspberry Pi Pico
+# ==========================================
+
+# Directorios de compilacion
+build/
+cmake-build-*/
+
+# Archivos generados por CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+compile_commands.json
