@@ -1,6 +1,9 @@
 #ifndef CAJA_H
 #define CAJA_H
 
+#include<stdio.h>
+#include<string.h>
+
 
 #define CODE_LENGTH 4       //Cantidad de digitos para la clave
 #define DEFAULT_CODE "1234"     //Clave predeterminada
