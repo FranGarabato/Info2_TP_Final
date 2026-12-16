@@ -35,10 +35,8 @@ void disp_msj(const char *line1, const char *line2);
 void disp_clr(void);
 void opn_out(int value);
 void alrm_out(int value);
-
 uint32_t milis(void);
 void deinit(void);
-
 
 
 #endif

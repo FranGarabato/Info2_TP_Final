@@ -25,7 +25,7 @@ int main (void){
         deinit();
         return 1;
     }
-
+    //Creo la estructura con los datos iniciales de la caja fuerte
     caja_t caja = {
         .correct_code = DEFAULT_CODE,
         .entered_code = "",
@@ -45,13 +45,14 @@ int main (void){
 
     while(caja.running){
 
-        if((int)state < WAIT || (int)state > ALARM || fsm[state] == 0){       //Proteccion en caso de valor de estado fuera de rango
+        if((unsigned int)state >= (sizeof(fsm) / sizeof(fsm[0])) || fsm[state] == 0){       //Proteccion en caso de valor de estado fuera de rango
             printf("Error: Estados desconocido.\n");
             caja.running = 0;
             break;
         }
 
         state = fsm[state] (&caja);
+        sleep_ms(1);        //Limito un toque la velocidad en la cual se ejecuta el ciclo, es innecesario que vaya tan rapido
     }
 
     //Si termina de funcionar la FSM, termino el programa

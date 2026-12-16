@@ -66,6 +66,11 @@ target_link_libraries(CajaFuerte
     # Controlador I2C
     hardware_i2c
 )
+# Activar advertencias del compilador para el proyecto.
+target_compile_options(CajaFuerte PRIVATE
+    -Wall
+    -Wextra
+)
 
 # Add the standard include files to the build
 target_include_directories(CajaFuerte PRIVATE

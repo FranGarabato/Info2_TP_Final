@@ -4,7 +4,7 @@
 
 //Instancia del display
 static ssd1306_t oled;
-static int oled_ready = 0;      //Me permite saber si el disply se inicializo correctamente
+static int oled_ready = 0;      //Me permite saber si el display se inicializo correctamente
 
 //Estructura para el estado de los botones. Me permite ver su estado y evitar rebotes
 typedef struct{
@@ -14,7 +14,7 @@ typedef struct{
     uint32_t ult_camb_ms;
 }btn_t;
 
-//Estados iniciales de los botones. Se utilizan resistencias PULL_UP
+//Estados iniciales de los botones. Se utilizan resistencias PULL_UP (Internas)
 static btn_t btn_inc = {PIN_BTN_INC, 1, 1, 0};
 static btn_t btn_cnf = {PIN_BTN_CNF, 1, 1, 0};
 
@@ -38,14 +38,14 @@ static int button_pressed(btn_t *button)
     uint32_t now_ms;
 
     reading = gpio_get(button -> pin);
-    now_ms = milis();
+    now_ms = milis();       //Guardo el tiempo en el que se presiono, para el antirebote
 
     if (reading != button -> pre_read) {
         button -> pre_read = reading;
         button -> ult_camb_ms = now_ms;
     }
 
-    if ((uint32_t)(now_ms - button -> ult_camb_ms) >= BTN_ANTIR_MS) {
+    if ((uint32_t)(now_ms - button -> ult_camb_ms) >= BTN_ANTIR_MS) {       //Verifico el tiempo entre señales del boton para evitar rebotes
         if (reading != button -> estado) {
             button -> estado = reading;
 
@@ -60,13 +60,14 @@ static int button_pressed(btn_t *button)
 
 //Inicializacion general del Micro
 int hardware_init(void){
+    //Inicio comunicacion i2c
     i2c_init(OLED_I2C_PORT,OLED_I2C_BAUDRATE);
     gpio_set_function(PIN_OLED_SDA, GPIO_FUNC_I2C);
     gpio_set_function(PIN_OLED_SCL, GPIO_FUNC_I2C);
-
+    //Inicio los Botone
     button_init(&btn_inc);
     button_init(&btn_cnf);
-
+    //Configuro los pines
     gpio_init(PIN_OPN);
     gpio_set_dir(PIN_OPN, GPIO_OUT);
     gpio_put(PIN_OPN, 0);
@@ -77,6 +78,7 @@ int hardware_init(void){
 
     oled.external_vcc = 0;
 
+    //Inicio el display y veo si hay errores
     if(ssd1306_init(&oled, OLED_WIDTH, OLED_HEIGHT, OLED_I2C_ADDRESS, OLED_I2C_PORT) == 0){
         oled_ready = 0;
         return 0;
@@ -106,7 +108,7 @@ int btn_cnf_prs(void){
 //Funcion para mostrar mensaje
 void disp_msj(const char *line1, const char *line2){
 
-    if(oled_ready == 0){
+    if(oled_ready == 0){        //Verifico el display
         return;
     }
 

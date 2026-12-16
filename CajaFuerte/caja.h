@@ -2,15 +2,14 @@
 #define CAJA_H
 
 #include<stdint.h>
-#include<stdio.h>
-#include<string.h>
+
 
 
 
 #define CODE_LENGTH 4       //Cantidad de digitos para la clave
 #define DEFAULT_CODE "1234"     //Clave predeterminada
 #define MAX_ATTEMPTS 3      //Cantidad maxima permitida de intentos erroneos
-#define ALARM_MS 5000     //Tiempo que dura la alarma (Segundos)
+#define ALARM_MS 5000     //Tiempo que dura la alarma (Miliegundos)
 #define ERROR_DISPLAY_MS 1200      //Tiempo que se muestra el mensaje de error en pantalla
 
 
@@ -22,8 +21,8 @@ typedef struct{                             //Defino una estructura con los dato
     unsigned int digit_index;
     unsigned int current_digit;
     unsigned int attempts;
-    unsigned int door_open;
-    unsigned int running;
+    int door_open;
+    int running;
 
     //Para la temporizacion (no bloqueante) de los estados de error y alarma
     uint32_t state_start_ms;
