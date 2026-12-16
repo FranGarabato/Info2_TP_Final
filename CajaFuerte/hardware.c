@@ -59,7 +59,7 @@ static int button_pressed(btn_t *button)
 }
 
 //Inicializacion general del Micro
-int hadrware_init(void){
+int hardware_init(void){
     i2c_init(OLED_I2C_PORT,OLED_I2C_BAUDRATE);
     gpio_set_function(PIN_OLED_SDA, GPIO_FUNC_I2C);
     gpio_set_function(PIN_OLED_SCL, GPIO_FUNC_I2C);

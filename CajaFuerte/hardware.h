@@ -28,7 +28,7 @@
 
 //Funciones para Hardware
 
-int hadrware_init(void);
+int hardware_init(void);
 int btn_inc_prs(void);
 int btn_cnf_prs(void);
 void disp_msj(const char *line1, const char *line2);

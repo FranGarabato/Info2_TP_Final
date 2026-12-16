@@ -1,4 +1,7 @@
+#include "pico/stdlib.h"        //Para manejar las aalidas y entradas del micro
 #include"caja.h"
+#include"hardware.h"
+#include<stdio.h>
 
 typedef state_t (*state_function_t)(caja_t *caja);      //creo un tipo de dato que es puntero a una funcion que recibe un puntero a la estructura caja_t y devuelve un estado state_t
 
@@ -14,28 +17,35 @@ static state_function_t const fsm [] = {
 
 int main (void){
 
+    stdio_init_all();       //Para tener comunicacin usb con raspberry y poder ver mensajes en terminal
+
+    if (hardware_init() == 0){      //Verifico que se inicie todo correctamente, sino termino el proceso e informo error
+        printf("ERROR DE INICIALIZACION DE HARDWARE\n");
+
+        deinit();
+        return 1;
+    }
+
     caja_t caja = {
-        .correct_code = "1234",
+        .correct_code = DEFAULT_CODE,
         .entered_code = "",
         .digit_index = 0,
         .current_digit = 0,
         .attempts = 0,
         .door_open = 0,
-        .running = 1
+        .running = 1,
+        .state_start_ms = 0,
+        .timed_state_active = 0,
+        .displayed_state = WAIT,
+        .screen_initialized = 0
     };
 
     state_t state = WAIT;
-
-    //Mensajes para prueba en terminal (No se aplicara en la version final)
-    printf("================================\n");
-    printf("        CAJA FUERTE DIGITAL\n");
-    printf("================================\n");
-    printf("Clave configurada para esta prueba: 1234\n");
-    printf("Comandos: '+' incrementa, 'c' confirma, 'q' sale.\n");
+    printf("Caja fuerte inicio correctamente.\n");       //Mando mensaje a PC para confirmar inicializacion de la caja fuerte
 
     while(caja.running){
 
-        if((int)state < 0 || (int)state > ALARM){       //Proteccion en caso de valor de estado fuera de rango
+        if((int)state < WAIT || (int)state > ALARM || fsm[state] == 0){       //Proteccion en caso de valor de estado fuera de rango
             printf("Error: Estados desconocido.\n");
             caja.running = 0;
             break;
@@ -43,6 +53,12 @@ int main (void){
 
         state = fsm[state] (&caja);
     }
+
+    //Si termina de funcionar la FSM, termino el programa
+    opn_out(0);
+    alrm_out(0);
+    deinit();
+    printf("Progrma Finalizado\n");
 
     return 0;
 }
