@@ -1,31 +1,55 @@
 #include"caja.h"
-#include<unistd.h>      //Uso esta lbreria para simular un retardo en terminal en Mac
+#include"hardware.h"
 
 
 
-//Las siguientes funciones son para la primera simulacion en terminal
+//Las siguientes funciones son auxiliares y privadas
 
-static int read_command(caja_t *caja, char *command)        //Funcion para leer de la terminal
-{
-    if (scanf(" %c", command) != 1 || *command == 'q')
-    {
-        caja->running = 0;
+static void reset_entry(caja_t *caja){      //Para reiniciar el ingrso de la clave
+    caja -> digit_index = 0;
+    caja -> current_digit = 0;
+    caja -> entered_code[0] = '\0';
+}
 
-        return 0;
+//Funcion para evitar actualizar el display si no hay datos distintos por mostrar
+static void display_state(caja_t *caja, state_t state, const char *line1, const char *line2) {
+    if (caja->screen_initialized == 0 || caja -> displayed_state != state){
+        disp_msj(line1, line2);
+
+        caja -> displayed_state = state;
+        caja -> screen_initialized = 1;
+    }
+}
+
+//Funcion para construir la pantalla de ingreso de clave en el display
+static void display_input(caja_t *caja) {
+    char line2[(CODE_LENGTH * 2)];
+    unsigned int i;
+
+    for (i = 0; i < CODE_LENGTH; i++){
+        if (i < caja->digit_index){
+            line2[i * 2] = caja->entered_code[i];
+        }
+
+        else if (i == caja->digit_index){
+            line2[i * 2] = (char)('0' + caja->current_digit);
+        }
+        else{
+            line2[i * 2] = '_';
+        }
+
+        if (i < (CODE_LENGTH - 1)){
+            line2[(i * 2) + 1] = ' ';
+        }
     }
 
-    return 1;
+    line2[(CODE_LENGTH * 2) - 1] = '\0';
+
+    disp_msj("INGRESE CLAVE", line2);
+
+    caja -> displayed_state = INPUT;
+    caja -> screen_initialized = 1;
 }
-
-
-
-static void reset_entry(caja_t *caja)       //Funcion para reiniciar los digitos en un nuevo intento
-{
-    caja->digit_index = 0;
-    caja->current_digit = 0;
-    caja->entered_code[0] = '\0';
-}
-
 
 
 
@@ -33,25 +57,13 @@ static void reset_entry(caja_t *caja)       //Funcion para reiniciar los digitos
 
 state_t state_wait (caja_t *caja){      //Estado que espera el comienzo del ingreso de una clave
 
-    char command;       //Para guardar el comando del usuario en la terminal
-
-    printf("\n=== WAIT: CAJA CERRADA ===\n");
-    printf("Presione 'c' para comenzar o 'q' para salir: ");
-
-
-    if (read_command(caja,&command) == 0){
-        return WAIT;
-    }
-
-    if (command == 'c'){
-
+    display_state (caja, WAIT, "CAJA CERRADA", "CONFIRMAR: INICIO");
+    if (btn_cnf_prs()){
         reset_entry(caja);
-        printf("Ingreso de clave iniciado.\n");
 
         return INPUT;
     }
 
-    printf("Comando no reconocido.\n");
     return WAIT;
 
 
@@ -60,7 +72,9 @@ state_t state_wait (caja_t *caja){      //Estado que espera el comienzo del ingr
 
 state_t state_input (caja_t *caja){     //Estado en el cual se ingresa el codigo de la caja
 
-    char command;
+    if (caja -> screen_initialized == 0 || caja -> displayed_state != INPUT) {
+        display_input(caja);
+    }
 
     if (caja -> digit_index >= CODE_LENGTH){        //Por seguridad me aseguro de que el programa no acceda fuera de los limites de entered_code
 
@@ -69,22 +83,15 @@ state_t state_input (caja_t *caja){     //Estado en el cual se ingresa el codigo
         return VERIFY;      //Si ya hay cuatro digitos se verifica la clave
     }
 
-    printf("\n=== INPUT: INGRESO DE CLAVE ===\n");
-    printf("Digito %u de %u. Valor actual: %u\n", caja->digit_index + 1, CODE_LENGTH, caja->current_digit);
 
-    printf("Presione '+' para incrementar, 'c' para confirmar o 'q' para salir: ");
-
-    if (read_command(caja, &command) == 0){
+    if (btn_inc_prs()){
+        caja -> current_digit = (caja -> current_digit + 1) % 10;     //Utilizo el operador modulo para volver al 0 despues del 9
+        display_input(caja);
         return INPUT;
     }
 
-    if (command == '+'){
-        caja -> current_digit = (caja -> current_digit + 1U) % 10U;     //Utilizo el operador modulo para volver al 0 despues del 9
-        return INPUT;
-    }
-
-    if (command =='c'){
-        caja -> entered_code[caja->digit_index] = (char)('0' + caja->current_digit);      //Casteo a char para poder almacenar en entered_code
+    if (btn_cnf_prs()){
+        caja -> entered_code[caja -> digit_index] = (char)('0' + caja->current_digit);      //Casteo a char para poder almacenar en entered_code
 
         caja -> digit_index ++;
         caja -> current_digit = 0;
@@ -97,10 +104,11 @@ state_t state_input (caja_t *caja){     //Estado en el cual se ingresa el codigo
             return VERIFY;
         }
 
+        display_input(caja);
+
         return INPUT;       //Si faltan digitos permanecemos en el estado
     }
 
-    printf("Comando no reconocido.\n");     //En caso de ingresar un comando no reconocido
     return INPUT;
 
 }
@@ -108,11 +116,7 @@ state_t state_input (caja_t *caja){     //Estado en el cual se ingresa el codigo
 
 state_t state_verify (caja_t *caja){        //Estado que compara la clave ingresada con la correcta
 
-    printf("\n=== VERIFY: COMPROBANDO CLAVE ===\n");
-
     if (strcmp(caja -> entered_code, caja -> correct_code) == 0){
-
-        printf("Clave correcta.\n");
 
         caja -> attempts = 0;
 
@@ -121,7 +125,7 @@ state_t state_verify (caja_t *caja){        //Estado que compara la clave ingres
 
     else{
         caja -> attempts ++;
-        printf("Clave incorrecta.\n");
+
         return ERROR;
     }
 
@@ -131,16 +135,31 @@ state_t state_verify (caja_t *caja){        //Estado que compara la clave ingres
 
 state_t state_error (caja_t *caja){     //Estado para informar de error y controlar intentos restantes
 
-    printf("\n=== ERROR: ACCESO DENEGADO ===\n");
-    printf("Intento fallido %u de %u.\n", caja->attempts, MAX_ATTEMPTS);
+    char line2[22];
+
+    if (caja->timed_state_active == 0){
+        snprintf(line2, sizeof(line2), "INTENTO %u DE %u", caja->attempts, MAX_ATTEMPTS);
+        disp_msj("CLAVE INCORRECTA", line2);
+
+        caja -> displayed_state = ERROR;
+        caja -> screen_initialized = 1;
+        caja -> state_start_ms = milis();
+        caja -> timed_state_active = 1;
+
+        return ERROR;
+    }
+
+    if ((uint32_t)(milis() - caja -> state_start_ms) < ERROR_DISPLAY_MS){
+        return ERROR;
+    }
+
+    caja -> timed_state_active = 0;
 
     if (caja -> attempts >= MAX_ATTEMPTS){      //Si se alcanzo el maximo de intentos activa la alarma
-        printf("Se alcanzo el maximo de intentos.\n");
         return ALARM;
     }
 
     reset_entry(caja);      //Reseteo la clave ingresada
-    printf("Puede volver a intentar.\n");
 
     return INPUT;
 
@@ -150,30 +169,27 @@ state_t state_error (caja_t *caja){     //Estado para informar de error y contro
 
 state_t state_open (caja_t *caja){      //Estado para la apertura de la caja
 
-    char command;
     if (caja -> door_open == 0){        //Si la caja estaba cerrada se abre
         caja -> door_open = 1;
 
-        printf("\n=== OPEN: ACCESO AUTORIZADO ===\n");
-        printf("SALIDA APERTURA = 1\n");
+        opn_out(1);
+        disp_msj("ACCESO AUTORIZADO", "CAJA ABIERTA");
+
+        caja -> displayed_state = OPEN;
+        caja -> screen_initialized = 1;
     }
 
-    printf("Presione 'c' para cerrar la caja o 'q' para salir: ");
-
-    if (read_command(caja,&command) == 0){      //Si se preciona "q" se termina el programa
-        return OPEN;
+    else {
+        display_state(caja, OPEN, "ACCESO AUTORIZADO", "CAJA ABIERTA");
     }
 
-    if (command == 'c'){        //Si se ingresa "c" se cierra la caja
+
+    if (btn_cnf_prs()){        //Si se presiona el boton de confirmar se cierra la caja
         caja -> door_open = 0;
         
-        printf("SALIDA APERTURA = 0\n");
-        printf("Caja cerrada.\n");
-
+        opn_out(0);
         return WAIT;
     }
-
-    printf("Comando no reconocido.\n");     //Si no reconozco el comando se mantiene el estado
 
     return OPEN;
 }
@@ -181,15 +197,28 @@ state_t state_open (caja_t *caja){      //Estado para la apertura de la caja
 
 state_t state_alarm (caja_t *caja){     //Estado de alarma
 
-    printf("\n=== ALARM: ALARMA ACTIVADA ===\n");
-    printf("SALIDA ALARMA = 1\n");
-    printf("Sistema bloqueado durante %d segundos.\n", ALARM_SECONDS);
+    if (caja -> timed_state_active == 0){
 
-    sleep(ALARM_SECONDS);       //Se simula un bloqueo del sistema durante la duracion de la alarma
+        caja -> door_open = 0;
+        opn_out(0);
+        alrm_out(1);
 
-    printf("SALIDA ALARMA = 0\n");
-    printf("Bloqueo finalizado.\n");
+        disp_msj("ALARMA ACTIVADA", "ESPERE BLOQUEO");
 
+        caja -> displayed_state = ALARM;
+        caja -> screen_initialized = 1;
+        caja -> state_start_ms = milis();
+        caja -> timed_state_active = 1;
+
+        return ALARM;
+    }
+
+    if ((uint32_t)(milis() - caja -> state_start_ms) < ALARM_MS){
+        return ALARM;
+    }
+
+    alrm_out(0);
+    caja -> timed_state_active = 0;
     caja -> attempts = 0;       //Se resetea el contador de intentos y la clave ingresada
     reset_entry(caja);
 

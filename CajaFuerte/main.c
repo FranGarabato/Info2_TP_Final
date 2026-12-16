@@ -1,31 +1,48 @@
-#include <stdio.h>
-#include "pico/stdlib.h"
-#include "hardware/i2c.h"
+#include"caja.h"
 
-// I2C defines
-// This example will use I2C0 on GPIO8 (SDA) and GPIO9 (SCL) running at 400KHz.
-// Pins can be changed, see the GPIO function select table in the datasheet for information on GPIO assignments
-#define I2C_PORT i2c0
-#define I2C_SDA 8
-#define I2C_SCL 9
+typedef state_t (*state_function_t)(caja_t *caja);      //creo un tipo de dato que es puntero a una funcion que recibe un puntero a la estructura caja_t y devuelve un estado state_t
 
 
+static state_function_t const fsm [] = {
+    [WAIT] = state_wait,
+    [INPUT] = state_input,
+    [VERIFY] = state_verify,
+    [ERROR] = state_error,
+    [OPEN] = state_open,
+    [ALARM] = state_alarm,
+};
 
-int main()
-{
-    stdio_init_all();
+int main (void){
 
-    // I2C Initialisation. Using it at 400Khz.
-    i2c_init(I2C_PORT, 400*1000);
-    
-    gpio_set_function(I2C_SDA, GPIO_FUNC_I2C);
-    gpio_set_function(I2C_SCL, GPIO_FUNC_I2C);
-    gpio_pull_up(I2C_SDA);
-    gpio_pull_up(I2C_SCL);
-    // For more examples of I2C use see https://github.com/raspberrypi/pico-examples/tree/master/i2c
+    caja_t caja = {
+        .correct_code = "1234",
+        .entered_code = "",
+        .digit_index = 0,
+        .current_digit = 0,
+        .attempts = 0,
+        .door_open = 0,
+        .running = 1
+    };
 
-    while (true) {
-        printf("Hello, world!\n");
-        sleep_ms(1000);
+    state_t state = WAIT;
+
+    //Mensajes para prueba en terminal (No se aplicara en la version final)
+    printf("================================\n");
+    printf("        CAJA FUERTE DIGITAL\n");
+    printf("================================\n");
+    printf("Clave configurada para esta prueba: 1234\n");
+    printf("Comandos: '+' incrementa, 'c' confirma, 'q' sale.\n");
+
+    while(caja.running){
+
+        if((int)state < 0 || (int)state > ALARM){       //Proteccion en caso de valor de estado fuera de rango
+            printf("Error: Estados desconocido.\n");
+            caja.running = 0;
+            break;
+        }
+
+        state = fsm[state] (&caja);
     }
+
+    return 0;
 }
